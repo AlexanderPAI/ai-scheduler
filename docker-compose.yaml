@@ -1,0 +1,6 @@
+services:
+  ai_scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai_scheduler
