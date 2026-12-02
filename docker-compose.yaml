@@ -1,0 +1,22 @@
+services:
+  ai_scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai_scheduler
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: scheduler
+      POSTGRES_USER: scheduler
+      POSTGRES_PASSWORD: scheduler_dev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "scheduler", "-d", "scheduler"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres_data:
