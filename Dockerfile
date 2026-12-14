@@ -1,4 +1,4 @@
-FROM python:3.15-slim-bookworm
+FROM python:3.15-slim-bookworm AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /uvx /bin/
 
@@ -11,6 +11,8 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
+
+FROM builder AS prod
 
 COPY src/ai_scheduler ./src/ai_scheduler
 
