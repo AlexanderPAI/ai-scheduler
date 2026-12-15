@@ -24,11 +24,13 @@
 
 ```dotenv
 API_KEY=
-POSTGRES_HOST=127.0.0.1
-POSTGRES_PORT=5432
-POSTGRES_DB=scheduler
-POSTGRES_USER=scheduler
-POSTGRES_PASSWORD=replace_me
+PSQL_HOST=127.0.0.1
+PSQL_PORT=5432
+PSQL_DB=scheduler
+PSQL_USERNAME=scheduler
+PSQL_PASSWORD=replace_me
+GRPC_HOST=0.0.0.0
+GRPC_PORT=50051
 ```
 
 Создайте `src/ai_scheduler/config/config.yaml`. Оба файла исключены из Git.
@@ -51,7 +53,7 @@ uv sync --frozen
 uv run python -m src.ai_scheduler.app
 ```
 
-Чтобы отдельно запустить PostgreSQL для локальной разработки, выполните `docker compose up -d postgres`. База доступна на `127.0.0.1` по порту из `POSTGRES_PORT`.
+Чтобы отдельно запустить PostgreSQL для локальной разработки, выполните `docker compose up -d postgres`. База доступна на `127.0.0.1` по порту из `PSQL_PORT`.
 
 **В Docker вместе с PostgreSQL**
 
@@ -61,28 +63,28 @@ docker compose logs ai_scheduler
 docker compose ps -a
 ```
 
-Compose ждёт готовности PostgreSQL перед запуском приложения. Для текущей версии ожидаемые состояния — `Exited (0)` для `ai_scheduler` и `healthy` для `postgres`. Внутри сети Compose приложение использует адрес `postgres:5432`. После изменения YAML пересоберите образ той же командой запуска.
+Compose ждёт готовности PostgreSQL перед запуском приложения. Для текущей версии ожидаемые состояния — `Exited (0)` для `ai_scheduler` и `healthy` для `postgres`. Compose передаёт агенту только `API_KEY`. После изменения YAML пересоберите образ той же командой запуска.
 
 Для остановки выполните `docker compose down`. Данные PostgreSQL 17 сохраняются в томе `postgres_data`. Изменение пароля в `.env` не меняет пароль пользователя в уже созданной базе.
 
 ## Проверка конфигурации
 
-Модуль [config.py](src/ai_scheduler/config/config.py) загружает настройки при импорте. Чтобы отдельно проверить оба файла и сборку URL без вывода секретов, выполните после `uv sync`:
+Модули [агента](src/ai_scheduler/config/config.py) и [сервиса БД](src/database/config.py) загружают настройки при импорте. Чтобы отдельно проверить оба файла и сборку URL без вывода секретов, выполните после `uv sync`:
 
 ```bash
-uv run python -c 'from src.ai_scheduler.config.config import app, env; print([p.provider_name for p in app.providers], env.postgres_url.scheme)'
+uv run python -c 'from src.ai_scheduler.config.config import app; from src.database.config import db_config; print([p.provider_name for p in app.providers], db_config.postgres_url.scheme)'
 ```
 
-Для примера выше команда выведет `['openrouter'] postgresql`. Она проверяет формат настроек без подключения к внешним сервисам.
+Для примера выше команда выведет `['openrouter'] postgresql+asyncpg`. Она проверяет формат настроек без подключения к внешним сервисам.
 
 | Поле | Источник |
 | --- | --- |
 | `app.providers` | Список провайдеров из `config.yaml` |
 | `env.api_key` | Переменная `API_KEY` |
-| `env.postgres` | Параметры подключения из переменных `POSTGRES_*` |
-| `env.postgres_url` | Значение `DATABASE_URL`, если задано, иначе URL из `env.postgres` |
+| `db_config.grpc_host`, `db_config.grpc_port` | Адрес и порт прослушивания gRPC-сервера |
+| `db_config.postgres_url` | URL с драйвером asyncpg из `DATABASE_URL` или параметров `PSQL_*` |
 
-При запуске через Compose переменные `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` нужны контейнеру базы даже при заданном `DATABASE_URL`.
+При запуске через Compose переменные `PSQL_DB`, `PSQL_USERNAME` и `PSQL_PASSWORD` нужны контейнеру базы даже при заданном `DATABASE_URL`.
 
 ## Лицензия
 
