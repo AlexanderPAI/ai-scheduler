@@ -8,12 +8,14 @@ authors = [
 ]
 requires-python = ">=3.15"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "grpcio>=1.86.1",
     "grpcio-health-checking>=1.86.1",
     "pre-commit>=4.7.0",
     "protobuf>=7.37.0",
     "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
 ]
 
 [project.scripts]
